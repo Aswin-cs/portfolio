@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSpring, useTrail, animated, config } from 'react-spring';
 import GithubIcon from '../icons/GithubIcon';
 import ResumeIcon from '../icons/ResumeIcon';
+import DecryptedText from '../DecryptedText/DecryptedText';
+import VariableProximity from '../VariableProximity/VariableProximity';
 import './GithubProfile.css';
 
 
@@ -49,17 +51,30 @@ const GithubProfile = () => {
   return (
     <div ref={containerRef} className="github-profile-container">
       <animated.h1 style={trail[0]} className="sync-logic-heading">
-        {"SYNC_LOGIC".split("").map((char, index) => (
-          <span
-            key={index}
-            className="sync-logic-letter"
-            style={{ animationDelay: `${index * 0.3}s` }}
-          >
-            {char}
-          </span>
-        ))}
+        <DecryptedText
+          text="SYNC_LOGIC"
+          isInView={inView}
+          animateOn="both"
+          speed={50}
+          scrambleSteps={2}
+          characters="SYNC_LOG01358"
+          charClassName="sync-logic-letter"
+          charStyle={(index) => ({ animationDelay: `${index * 0.16}s` })}
+        />
       </animated.h1>
-      <animated.h3 style={trail[1]} className="sync-logic-subheading">Ready to collaborate with me? Let's build something amazing together.</animated.h3>
+      <animated.h3 style={trail[1]} className="sync-logic-subheading">
+        <VariableProximity
+          label="Ready to collaborate with me? Let's build something amazing together."
+          fromFontVariationSettings="'wght' 340, 'opsz' 16"
+          toFontVariationSettings="'wght' 760, 'opsz' 72"
+          radius={140}
+          falloff="gaussian"
+          smoothing={10}
+          lift={3.5}
+          scaleAmount={0.14}
+          idleWave
+        />
+      </animated.h3>
 
       <animated.div style={trail[2]} className="action-boxes">
         <animated.a

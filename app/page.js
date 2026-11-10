@@ -246,6 +246,12 @@ const Page = () => {
     };
   }, []);
 
+  const scrollToSection = (pageIndex) => {
+    if (!parallaxRef.current) return;
+    lastPage.current = pageIndex;
+    parallaxRef.current.scrollTo(pageIndex);
+  };
+
   return (
     <>
       <Loader />
@@ -302,6 +308,33 @@ const Page = () => {
               letterSpacing="-0.04em"
             />
           </div>
+          <button
+            type="button"
+            className="scroll-indicator"
+            onClick={() => scrollToSection(1)}
+            aria-label="Scroll down to skills"
+          >
+            <span className="scroll-indicator__label">Scroll</span>
+            <span className="scroll-indicator__mouse" aria-hidden="true">
+              <span className="scroll-indicator__wheel" />
+            </span>
+            <svg
+              className="scroll-indicator__chevron"
+              width="14"
+              height="8"
+              viewBox="0 0 14 8"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 1L7 7L13 1"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
         </ParallaxLayer>
 
         {/* Second Layer Content: Scroll Stack */}

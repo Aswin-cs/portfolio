@@ -22,33 +22,36 @@
 }
 
 .sync-logic-letter {
-  opacity: 0.1;
-  animation: waveLetter 5s ease-in-out infinite;
+  display: inline-block;
+  opacity: 0.5;
+  animation: waveLetter 3.6s ease-in-out infinite;
+  transition: filter 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.45s ease;
+  will-change: transform, opacity, filter;
 }
 
 @keyframes waveLetter {
-
   0%,
-  20%,
   100% {
-    opacity: 0.1;
-    text-shadow: none;
+    opacity: 0.48;
+    transform: translate3d(0, 0, 0);
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.08);
   }
 
-  10% {
+  50% {
     opacity: 1;
-    text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+    transform: translate3d(0, -4px, 0);
+    text-shadow: 0 0 22px rgba(255, 255, 255, 0.62);
   }
 }
 
 .sync-logic-subheading {
-  font-family: "League Spartan", sans-serif;
-  font-size: clamp(1.2rem, 3vw, 1.8rem);
-  font-weight: 300;
-  color: #aaaaaa;
+  font-family: "Roboto Flex", "League Spartan", sans-serif;
+  font-size: clamp(1.1rem, 2.3vw, 1.55rem);
+  font-weight: 350;
+  color: rgba(255, 255, 255, 0.72);
   margin-bottom: 3rem;
   text-align: center;
-  max-width: 800px;
+  max-width: 780px;
 }
 
 .action-boxes {
