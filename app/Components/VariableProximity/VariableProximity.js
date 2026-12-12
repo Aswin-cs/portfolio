@@ -3,6 +3,11 @@
 import { forwardRef, useEffect, useMemo, useRef } from 'react';
 import './VariableProximity.css';
 
+/**
+ * Parses a CSS `font-variation-settings` string into an axis-to-number map.
+ * @param {string} settingsStr
+ * @returns {Map<string, number>}
+ */
 function parseVariationSettings(settingsStr) {
   const map = new Map();
   settingsStr.split(',').forEach((part) => {
@@ -18,6 +23,47 @@ function parseVariationSettings(settingsStr) {
   return map;
 }
 
+/**
+ * Computes normalized [0, 1] proximity weight for a given distance.
+ * @param {number} distance
+ * @param {number} radius
+ * @param {'linear' | 'exponential' | 'gaussian'} falloff
+ * @returns {number}
+ */
+function computeFalloff(distance, radius, falloff) {
+  if (distance >= radius) return 0;
+  const norm = Math.max(0, 1 - distance / radius);
+  if (falloff === 'exponential') return norm * norm;
+  if (falloff === 'gaussian') return Math.exp(-((distance / (radius * 0.45)) ** 2) / 2);
+  return norm;
+}
+
+/**
+ * Applies interpolated variable-font axes, lift, scale, and glow to a letter element.
+ */
+function applyLetterStyle(el, intensity, parsedAxes, lift, scaleAmount) {
+  const settings = parsedAxes
+    .map(({ axis, fromValue, toValue }) => {
+      const val = fromValue + (toValue - fromValue) * intensity;
+      return `'${axis}' ${val.toFixed(1)}`;
+    })
+    .join(', ');
+
+  const translateY = (-intensity * lift).toFixed(2);
+  const scale = (1 + intensity * scaleAmount).toFixed(4);
+
+  el.style.fontVariationSettings = settings;
+  el.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
+  el.style.color = `rgba(255, 255, 255, ${(0.6 + intensity * 0.4).toFixed(3)})`;
+  el.style.textShadow =
+    intensity > 0.01
+      ? `0 0 ${(intensity * 20).toFixed(1)}px rgba(255, 255, 255, ${(intensity * 0.4).toFixed(3)})`
+      : 'none';
+}
+
+/**
+ * Renders text whose variable-font axes and elevation smoothly react to pointer proximity.
+ */
 const VariableProximity = forwardRef(function VariableProximity(
   {
     label,
@@ -60,6 +106,12 @@ const VariableProximity = forwardRef(function VariableProximity(
   }, [fromFontVariationSettings, toFontVariationSettings]);
 
   const words = useMemo(() => label.split(' '), [label]);
+  const totalChars = useMemo(() => words.reduce((sum, w) => sum + w.length, 0), [words]);
+
+  useEffect(() => {
+    letterRefs.current.length = totalChars;
+    intensitiesRef.current.length = totalChars;
+  }, [totalChars]);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -68,7 +120,6 @@ const VariableProximity = forwardRef(function VariableProximity(
     const handlePointerMove = (e) => {
       pointerRef.current = { x: e.clientX, y: e.clientY, active: true };
     };
-
     const handlePointerLeave = () => {
       pointerRef.current.active = false;
     };
@@ -79,14 +130,6 @@ const VariableProximity = forwardRef(function VariableProximity(
     let rafId = 0;
     const startTime = performance.now();
     let lastTime = startTime;
-
-    const computeFalloff = (distance) => {
-      if (distance >= radius) return 0;
-      const norm = Math.max(0, 1 - distance / radius);
-      if (falloff === 'exponential') return norm * norm;
-      if (falloff === 'gaussian') return Math.exp(-((distance / (radius * 0.45)) ** 2) / 2);
-      return norm;
-    };
 
     const animate = (now) => {
       const dt = Math.min((now - lastTime) * 0.001, 0.05);
@@ -108,7 +151,7 @@ const VariableProximity = forwardRef(function VariableProximity(
         const letters = letterRefs.current;
         const total = letters.length;
 
-        // Pass 1: Read all bounding boxes together to avoid layout thrashing
+        // Pass 1: Read all bounding boxes together to avoid layout thrashing.
         const targets = new Array(total);
         if (isNearContainer) {
           for (let i = 0; i < total; i++) {
@@ -118,10 +161,8 @@ const VariableProximity = forwardRef(function VariableProximity(
               continue;
             }
             const rect = el.getBoundingClientRect();
-            const cx = rect.left + rect.width * 0.5;
-            const cy = rect.top + rect.height * 0.5;
-            const dist = Math.hypot(px - cx, py - cy);
-            targets[i] = computeFalloff(dist);
+            const dist = Math.hypot(px - (rect.left + rect.width * 0.5), py - (rect.top + rect.height * 0.5));
+            targets[i] = computeFalloff(dist, radius, falloff);
           }
         } else if (idleWave) {
           for (let i = 0; i < total; i++) {
@@ -132,37 +173,20 @@ const VariableProximity = forwardRef(function VariableProximity(
           targets.fill(0);
         }
 
-        // Pass 2: Apply smoothed styles together
+        // Pass 2: Write smoothed styles together.
         for (let i = 0; i < total; i++) {
           const el = letters[i];
           if (!el) continue;
 
           const prev = intensitiesRef.current[i] ?? 0;
           const next = prev + (targets[i] - prev) * lerpAlpha;
-
           if (Math.abs(next - prev) > 0.0005 || (prev === 0 && next > 0)) {
             intensitiesRef.current[i] = next;
-
-            const settings = parsedAxes
-              .map(({ axis, fromValue, toValue }) => {
-                const val = fromValue + (toValue - fromValue) * next;
-                return `'${axis}' ${val.toFixed(1)}`;
-              })
-              .join(', ');
-
-            const translateY = (-next * lift).toFixed(2);
-            const scale = (1 + next * scaleAmount).toFixed(4);
-
-            el.style.fontVariationSettings = settings;
-            el.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
-            el.style.color = `rgba(255, 255, 255, ${(0.6 + next * 0.4).toFixed(3)})`;
-            el.style.textShadow =
-              next > 0.01
-                ? `0 0 ${(next * 20).toFixed(1)}px rgba(255, 255, 255, ${(next * 0.4).toFixed(3)})`
-                : 'none';
+            applyLetterStyle(el, next, parsedAxes, lift, scaleAmount);
           }
         }
       }
+
       rafId = requestAnimationFrame(animate);
     };
 

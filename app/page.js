@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useCallback } from "react";
 import { Parallax, ParallaxLayer } from '@react-spring/parallax';
 import { useSpring, animated } from 'react-spring';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -98,6 +98,19 @@ const techLogos = [
 
 ];
 
+const TOTAL_PAGES = 4;
+
+/**
+ * Returns true when an inner scrollable container is at its top/bottom boundary
+ * for the given scroll direction, allowing the outer parallax snap to take over.
+ */
+function shouldSnapPastScrollable(scrollable, deltaY, threshold = 10) {
+  if (!scrollable) return true;
+  if (deltaY < 0 && scrollable.scrollTop <= threshold) return true;
+  const remaining = Math.abs(scrollable.scrollHeight - scrollable.scrollTop - scrollable.clientHeight);
+  return deltaY > 0 && remaining <= threshold;
+}
+
 const Page = () => {
   const parallaxRef = useRef(null);
   const isScrolling = useRef(false);
@@ -105,6 +118,17 @@ const Page = () => {
   const [showNav, setShowNav] = useState(false);
   const [hoveredItem, setHoveredItem] = useState(null);
   const hideTimeout = useRef(null);
+
+  const scrollToSection = useCallback((pageIndex, { lock = false } = {}) => {
+    if (!parallaxRef.current) return;
+    if (lock) {
+      if (isScrolling.current) return;
+      isScrolling.current = true;
+      setTimeout(() => { isScrolling.current = false; }, 1000);
+    }
+    lastPage.current = pageIndex;
+    parallaxRef.current.scrollTo(pageIndex);
+  }, []);
 
   const navAnimation = useSpring({
     opacity: showNav ? 1 : 0,
@@ -144,10 +168,18 @@ const Page = () => {
 
   // Snap-scroll: intercept wheel & touch on the Parallax container in capture phase
   // so the Parallax's built-in onWheel (which calls stop()) never fires.
-  const totalPages = 4;
   useEffect(() => {
     // The Parallax ref exposes a `container` ref — wait until it's ready
     const getContainer = () => parallaxRef.current?.container?.current;
+
+    const snapByDirection = (delta) => {
+      if (isScrolling.current) return;
+      const direction = delta > 0 ? 1 : -1;
+      const nextPage = Math.min(Math.max(lastPage.current + direction, 0), TOTAL_PAGES - 1);
+      if (nextPage !== lastPage.current) {
+        scrollToSection(nextPage, { lock: true });
+      }
+    };
 
     const handleWheel = (e) => {
       const isCarousel = e.target.closest('.carousel-viewport') || e.target.closest('.projects-container');
@@ -156,30 +188,13 @@ const Page = () => {
       }
 
       const scrollable = isCarousel || e.target.closest('.scroll-stack-scroller');
-
-      if (scrollable) {
-        if (e.deltaY < 0 && scrollable.scrollTop <= 10) {
-          // Scrolling UP and at the TOP of the container -> allow global snap
-        } else if (e.deltaY > 0 && Math.abs(scrollable.scrollHeight - scrollable.scrollTop - scrollable.clientHeight) <= 10) {
-          // Scrolling DOWN and at the BOTTOM of the container -> allow global snap
-        } else {
-          return; // Otherwise, allow internal scrolling
-        }
+      if (!shouldSnapPastScrollable(scrollable, e.deltaY)) {
+        return;
       }
 
       e.preventDefault();
       e.stopPropagation(); // prevent Parallax's own onWheel from calling stop()
-      if (isScrolling.current) return;
-
-      const direction = e.deltaY > 0 ? 1 : -1;
-      const nextPage = Math.min(Math.max(lastPage.current + direction, 0), totalPages - 1);
-
-      if (nextPage !== lastPage.current) {
-        isScrolling.current = true;
-        lastPage.current = nextPage;
-        parallaxRef.current.scrollTo(nextPage);
-        setTimeout(() => { isScrolling.current = false; }, 1000);
-      }
+      snapByDirection(e.deltaY);
     };
 
     // Touch swipe support
@@ -199,29 +214,12 @@ const Page = () => {
       }
 
       const scrollable = e.target.closest('.projects-container') || e.target.closest('.carousel-viewport') || e.target.closest('.scroll-stack-scroller');
-
-      if (scrollable) {
-        if (deltaY < -40 && scrollable.scrollTop <= 10) {
-          // Swiping DOWN (scrolling up) and at TOP -> allow global snap
-        } else if (deltaY > 40 && Math.abs(scrollable.scrollHeight - scrollable.scrollTop - scrollable.clientHeight) <= 10) {
-          // Swiping UP (scrolling down) and at BOTTOM -> allow global snap
-        } else if (Math.abs(deltaY) >= 40) {
-          return; // Otherwise, let internal container scroll
-        }
+      if (scrollable && !shouldSnapPastScrollable(scrollable, deltaY) && Math.abs(deltaY) >= 40) {
+        return;
       }
 
-      if (isScrolling.current) return;
       if (Math.abs(deltaY) < 50) return;
-
-      const direction = deltaY > 0 ? 1 : -1;
-      const nextPage = Math.min(Math.max(lastPage.current + direction, 0), totalPages - 1);
-
-      if (nextPage !== lastPage.current) {
-        isScrolling.current = true;
-        lastPage.current = nextPage;
-        parallaxRef.current.scrollTo(nextPage);
-        setTimeout(() => { isScrolling.current = false; }, 1000);
-      }
+      snapByDirection(deltaY);
     };
 
     // Poll briefly until container DOM node is available
@@ -244,18 +242,12 @@ const Page = () => {
         container.removeEventListener('touchend', handleTouchEnd);
       }
     };
-  }, []);
-
-  const scrollToSection = (pageIndex) => {
-    if (!parallaxRef.current) return;
-    lastPage.current = pageIndex;
-    parallaxRef.current.scrollTo(pageIndex);
-  };
+  }, [scrollToSection]);
 
   return (
     <>
       <Loader />
-      <Parallax ref={parallaxRef} pages={4} style={{ top: '0', left: '0', background: '#000000' }}>
+      <Parallax ref={parallaxRef} pages={TOTAL_PAGES} style={{ top: '0', left: '0', background: '#000000' }}>
 
         {/* Background Layer */}
         <ParallaxLayer offset={0} speed={0} factor={4} style={{ pointerEvents: 'none', zIndex: 0 }}>
@@ -407,24 +399,15 @@ const Page = () => {
       </Parallax>
       <>
         <animated.div style={navAnimation} className="navbar">
-          <div className="navbar-item" onClick={() => {
-            lastPage.current = 0;
-            parallaxRef.current.scrollTo(0);
-          }} title="Home">
+          <div className="navbar-item" onClick={() => scrollToSection(0)} title="Home">
             <FontAwesomeIcon icon={faHome} title="Home" />
           </div>
-          <div className="navbar-item" onClick={() => {
-            lastPage.current = 1;
-            parallaxRef.current.scrollTo(1);
-          }} title="Skills">
+          <div className="navbar-item" onClick={() => scrollToSection(1)} title="Skills">
             <SkillsIcon style={{ width: '1.5rem', height: '1.5rem', scale: "1.2" }} />
           </div>
           <div
             className="navbar-item"
-            onClick={() => {
-              lastPage.current = 2;
-              parallaxRef.current.scrollTo(2);
-            }}
+            onClick={() => scrollToSection(2)}
             onMouseEnter={() => setHoveredItem('projects')}
             onMouseLeave={() => setHoveredItem(null)}
             title="Projects"
@@ -435,10 +418,7 @@ const Page = () => {
               color="currentColor"
             />
           </div>
-          <div className="navbar-item navbar-logo" onClick={() => {
-            lastPage.current = 3;
-            parallaxRef.current.scrollTo(3);
-          }} title="Contact & GitHub">
+          <div className="navbar-item navbar-logo" onClick={() => scrollToSection(3)} title="Contact & GitHub">
             <AswinLogicLogo color="currentColor" />
           </div>
         </animated.div>

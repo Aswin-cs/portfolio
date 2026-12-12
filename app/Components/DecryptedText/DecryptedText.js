@@ -5,6 +5,9 @@ import './DecryptedText.css';
 
 const DEFAULT_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789_';
 
+/**
+ * Sequentially scrambles and reveals text characters on view and/or hover.
+ */
 export default function DecryptedText({
   text,
   speed = 45,
@@ -107,4 +110,3 @@ export default function DecryptedText({
     </span>
   );
 }
-

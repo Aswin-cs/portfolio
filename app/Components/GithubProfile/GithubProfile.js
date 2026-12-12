@@ -7,6 +7,22 @@ import VariableProximity from '../VariableProximity/VariableProximity';
 import './GithubProfile.css';
 
 
+/**
+ * Shared spring animation for interactive profile/resume action cards.
+ */
+function useCardHoverSpring(isHovered) {
+  return useSpring({
+    transform: isHovered ? 'scale(1.05) translateY(-5px)' : 'scale(1) translateY(0px)',
+    boxShadow: isHovered
+      ? '0 20px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.1)'
+      : '0 10px 20px rgba(0, 0, 0, 0.3), 0 0 0px rgba(255, 255, 255, 0)',
+    config: config.wobbly
+  });
+}
+
+/**
+ * Contact & GitHub section featuring SYNC_LOGIC cipher reveal and proximity-reactive tagline.
+ */
 const GithubProfile = () => {
   const [hoveredGithub, setHoveredGithub] = useState(false);
   const [hoveredResume, setHoveredResume] = useState(false);
@@ -32,21 +48,8 @@ const GithubProfile = () => {
     config: { mass: 1, tension: 120, friction: 14 }
   });
 
-  const springPropsGithub = useSpring({
-    transform: hoveredGithub ? 'scale(1.05) translateY(-5px)' : 'scale(1) translateY(0px)',
-    boxShadow: hoveredGithub
-      ? '0 20px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.1)'
-      : '0 10px 20px rgba(0, 0, 0, 0.3), 0 0 0px rgba(255, 255, 255, 0)',
-    config: config.wobbly
-  });
-
-  const springPropsResume = useSpring({
-    transform: hoveredResume ? 'scale(1.05) translateY(-5px)' : 'scale(1) translateY(0px)',
-    boxShadow: hoveredResume
-      ? '0 20px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.1)'
-      : '0 10px 20px rgba(0, 0, 0, 0.3), 0 0 0px rgba(255, 255, 255, 0)',
-    config: config.wobbly
-  });
+  const springPropsGithub = useCardHoverSpring(hoveredGithub);
+  const springPropsResume = useCardHoverSpring(hoveredResume);
 
   return (
     <div ref={containerRef} className="github-profile-container">
