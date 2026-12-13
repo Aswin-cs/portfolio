@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSpring, useTrail, animated, config } from 'react-spring';
 import GithubIcon from '../icons/GithubIcon';
 import ResumeIcon from '../icons/ResumeIcon';
-import DecryptedText from '../DecryptedText/DecryptedText';
 import VariableProximity from '../VariableProximity/VariableProximity';
 import './GithubProfile.css';
 
@@ -21,7 +20,7 @@ function useCardHoverSpring(isHovered) {
 }
 
 /**
- * Contact & GitHub section featuring SYNC_LOGIC cipher reveal and proximity-reactive tagline.
+ * Contact & GitHub section with static SYNC_LOGIC heading and proximity-reactive tagline.
  */
 const GithubProfile = () => {
   const [hoveredGithub, setHoveredGithub] = useState(false);
@@ -54,16 +53,7 @@ const GithubProfile = () => {
   return (
     <div ref={containerRef} className="github-profile-container">
       <animated.h1 style={trail[0]} className="sync-logic-heading">
-        <DecryptedText
-          text="SYNC_LOGIC"
-          isInView={inView}
-          animateOn="both"
-          speed={50}
-          scrambleSteps={2}
-          characters="SYNC_LOG01358"
-          charClassName="sync-logic-letter"
-          charStyle={(index) => ({ animationDelay: `${index * 0.16}s` })}
-        />
+        SYNC_LOGIC
       </animated.h1>
       <animated.h3 style={trail[1]} className="sync-logic-subheading">
         <VariableProximity

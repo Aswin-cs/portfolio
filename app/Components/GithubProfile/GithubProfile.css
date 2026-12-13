@@ -17,31 +17,9 @@
   font-weight: 800;
   font-style: italic;
   letter-spacing: 0.2rem;
+  color: #ffffff;
   margin-bottom: 0.5rem;
   text-align: center;
-}
-
-.sync-logic-letter {
-  display: inline-block;
-  opacity: 0.5;
-  animation: waveLetter 3.6s ease-in-out infinite;
-  transition: filter 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.45s ease;
-  will-change: transform, opacity, filter;
-}
-
-@keyframes waveLetter {
-  0%,
-  100% {
-    opacity: 0.48;
-    transform: translate3d(0, 0, 0);
-    text-shadow: 0 0 6px rgba(255, 255, 255, 0.08);
-  }
-
-  50% {
-    opacity: 1;
-    transform: translate3d(0, -4px, 0);
-    text-shadow: 0 0 22px rgba(255, 255, 255, 0.62);
-  }
 }
 
 .sync-logic-subheading {
