@@ -20,7 +20,7 @@ function useCardHoverSpring(isHovered) {
 }
 
 /**
- * Contact & GitHub section with static SYNC_LOGIC heading and proximity-reactive tagline.
+ * Contact & GitHub section with sequential letter-brightening SYNC_LOGIC heading and proximity-reactive tagline.
  */
 const GithubProfile = () => {
   const [hoveredGithub, setHoveredGithub] = useState(false);
@@ -52,8 +52,17 @@ const GithubProfile = () => {
 
   return (
     <div ref={containerRef} className="github-profile-container">
-      <animated.h1 style={trail[0]} className="sync-logic-heading">
-        SYNC_LOGIC
+      <animated.h1 style={trail[0]} className="sync-logic-heading" aria-label="SYNC_LOGIC">
+        {"SYNC_LOGIC".split("").map((char, index) => (
+          <span
+            key={index}
+            aria-hidden="true"
+            className="sync-logic-letter"
+            style={{ animationDelay: `${index * 0.14}s` }}
+          >
+            {char}
+          </span>
+        ))}
       </animated.h1>
       <animated.h3 style={trail[1]} className="sync-logic-subheading">
         <VariableProximity

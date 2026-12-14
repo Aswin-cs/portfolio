@@ -22,6 +22,34 @@
   text-align: center;
 }
 
+.sync-logic-letter {
+  display: inline-block;
+  opacity: 0.22;
+  animation: letterBrighten 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: opacity;
+}
+
+@keyframes letterBrighten {
+  0%,
+  65%,
+  100% {
+    opacity: 0.22;
+    text-shadow: none;
+  }
+
+  25% {
+    opacity: 1;
+    text-shadow: 0 0 22px rgba(255, 255, 255, 0.7), 0 0 8px rgba(255, 255, 255, 0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-logic-letter {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 .sync-logic-subheading {
   font-family: "Roboto Flex", "League Spartan", sans-serif;
   font-size: clamp(1.1rem, 2.3vw, 1.55rem);
