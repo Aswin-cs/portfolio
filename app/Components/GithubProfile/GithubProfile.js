@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSpring, useTrail, animated, config } from 'react-spring';
 import GithubIcon from '../icons/GithubIcon';
 import ResumeIcon from '../icons/ResumeIcon';
-import VariableProximity from '../VariableProximity/VariableProximity';
 import './GithubProfile.css';
 
 
@@ -20,7 +19,7 @@ function useCardHoverSpring(isHovered) {
 }
 
 /**
- * Contact & GitHub section with sequential letter-brightening SYNC_LOGIC heading and proximity-reactive tagline.
+ * Contact & GitHub section with sequential letter-brightening SYNC_LOGIC heading.
  */
 const GithubProfile = () => {
   const [hoveredGithub, setHoveredGithub] = useState(false);
@@ -65,17 +64,7 @@ const GithubProfile = () => {
         ))}
       </animated.h1>
       <animated.h3 style={trail[1]} className="sync-logic-subheading">
-        <VariableProximity
-          label="Ready to collaborate with me? Let's build something amazing together."
-          fromFontVariationSettings="'wght' 340, 'opsz' 16"
-          toFontVariationSettings="'wght' 760, 'opsz' 72"
-          radius={140}
-          falloff="gaussian"
-          smoothing={10}
-          lift={3.5}
-          scaleAmount={0.14}
-          idleWave
-        />
+        Ready to collaborate with me? Let&apos;s build something amazing together.
       </animated.h3>
 
       <animated.div style={trail[2]} className="action-boxes">
